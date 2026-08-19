@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Travel Expense Tracker</title>
+  <style>
+    :root {
+      --bg: #0f172a;           /* Dark Blue-Gray Background */
+      --card: #1e293b;         /* Card Background */
+      --card-border: #334155;  /* Border Color */
+      --text: #f8fafc;         /* Primary Text White */
+      --text-sub: #94a3b8;     /* Secondary Text Gray */
+      --primary: #3b82f6;      /* Primary Accent Blue */
+      --cash: #2dd4bf;         /* Cash Color (Cyan) */
+      --card-pay: #a855f7;     /* Credit Card Color (Purple) */
+      --danger: #f43f5e;       /* Overbudget Warning Red */
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "PingFang TC", "Helvetica Neue", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 12px;
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container { max-width: 600px; margin: 0 auto; }
+
+    .card {
+      background: var(--card);
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--card-border);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    h2 { 
+      font-size: 1.05rem; 
+      font-weight: 600;
+      margin-top: 0; 
+      margin-bottom: 12px; 
+      border-bottom: 1px solid var(--card-border); 
+      padding-bottom: 8px; 
+      color: #e2e8f0;
+    }
+
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.8rem; font-weight: 500; margin-bottom: 4px; color: var(--text-sub); }
+    
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      background-color: #0f172a;
+      color: var(--text);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+      box-sizing: border-box;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    button {
+      width: 100%;
+      background: var(--primary);
+      color: white;
+      border: none;
+      padding: 12px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    button:active { opacity: 0.8; }
+    .btn-secondary { background: #475569; }
+
+    /* Dashboard & Prominent Metrics */
+    .stat-box {
+      text-align: center;
+      padding: 10px 6px;
+      border-radius: 12px;
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+    }
+    .stat-title { font-size: 0.75rem; color: var(--text-sub); }
+    .stat-val-main { font-size: 1.4rem; font-weight: 700; margin-top: 4px; color: #ffffff; }
+    .stat-val { font-size: 1.1rem; font-weight: 700; margin-top: 4px; }
+    
+    .cash-text { color: var(--cash); }
+    .card-text { color: var(--card-pay); }
+    .danger-text { color: var(--danger) !important; }
+
+    /* Progress Bar Styles */
+    .progress-container {
+      margin-top: 10px;
+      background: #0f172a;
+      border-radius: 8px;
+      padding: 8px;
+      border: 1px solid var(--card-border);
+    }
+    .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.75rem;
+      color: var(--text-sub);
+      margin-bottom: 4px;
+    }
+    .progress-bar-bg {
+      height: 8px;
+      background: #334155;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s ease;
+      border-radius: 4px;
+    }
+
+    /* List Items */
+    .item-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .item-row:last-child { border-bottom: none; }
+    .item-tag {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: #334155;
+      color: #e2e8f0;
+      margin-right: 6px;
+    }
+    .btn-del {
+      background: #ef4444;
+      color: white;
+      border: none;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      width: auto;
+    }
+    .status-msg { font-size: 0.8rem; color: var(--primary); margin-top: 4px; min-height: 1.2em; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+
+  <!-- 1. Top Section: Remaining Budget & Dashboard -->
+  <div class="card" style="border-color: #3b82f6;">
+    <h2>📊 Remaining Budget Overview (TWD)</h2>
+    
+    <!-- Main Indicator: Total Remaining TWD -->
+    <div class="stat-box" style="margin-bottom: 10px; padding: 12px; background: #182238;">
+      <div class="stat-title">Total Remaining (Cash + Card)</div>
+      <div class="stat-val-main" id="dispTotalRemainTWD">NT$ 0</div>
+    </div>
+
+    <!-- Individual Balances -->
+    <div class="grid-2" style="margin-bottom: 10px;">
+      <div class="stat-box">
+        <div class="stat-title cash-text">💵 Cash Remaining</div>
+        <div class="stat-val cash-text" id="dispCashRemainTWD">NT$ 0</div>
+        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 2px;">Budget: <span id="dispCashBudgetTWD">0</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title card-text">💳 Card Remaining</div>
+        <div class="stat-val card-text" id="dispCardRemainTWD">NT$ 0</div>
+        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 2px;">Budget: <span id="dispCardBudgetTWD">0</span></div>
+      </div>
+    </div>
+
+    <!-- Progress Bars -->
+    <div class="progress-container">
+      <div class="progress-label">
+        <span>💵 Cash Usage</span>
+        <span id="cashProgressText">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="cashProgressBar" style="background-color: var(--cash);"></div>
+      </div>
+    </div>
+
+    <div class="progress-container">
+      <div class="progress-label">
+        <span>💳 Card Usage</span>
+        <span id="cardProgressText">0%</span>
+      </div>
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="cardProgressBar" style="background-color: var(--card-pay);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Trip Switcher & Management -->
+  <div class="card">
+    <h2>🧳 Trip Management</h2>
+    <div class="grid-2 form-group">
+      <div>
+        <label>Select Trip</label>
+        <select id="tripSelect" onchange="switchTrip()"></select>
+      </div>
+      <div>
+        <label>Action</label>
+        <button class="btn-secondary" onclick="createNewTrip()">＋ Add New Trip</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Add New Expense -->
+  <div class="card">
+    <h2>＋ Add Expense</h2>
+    <div class="grid-2 form-group">
+      <div>
+        <label>Date</label>
+        <input type="date" id="expDate">
+      </div>
+      <div>
+        <label>Payment Method</label>
+        <select id="expType">
+          <option value="cash">💵 Cash</option>
+          <option value="card">💳 Credit Card</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="grid-2 form-group">
+      <div>
+        <label>Category</label>
+        <select id="expCategory">
+          <option value="Food & Dining">🍔 Food & Dining</option>
+          <option value="Accommodation">🏨 Accommodation</option>
+          <option value="Transportation">🚌 Transportation</option>
+          <option value="Tickets & Passes">🎟️ Tickets & Passes</option>
+          <option value="Shopping">🛍️ Shopping</option>
+          <option value="Learning">📚 Learning</option>
+        </select>
+      </div>
+      <div>
+        <label>Amount (<span class="curr-label">KRW</span>)</label>
+        <input type="number" id="expAmount" placeholder="Amount in foreign currency">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label style="cursor: pointer; display: flex; align-items: center; gap: 6px;">
+        <input type="checkbox" id="autoFetchRate" checked style="width:auto;"> ⚡ Auto-fetch live exchange rate on save
+      </label>
+      <div class="status-msg" id="statusMsg"></div>
+    </div>
+
+    <div class="form-group">
+      <label>Note / Description (Optional)</label>
+      <input type="text" id="expNote" placeholder="e.g. Fried Chicken, Museum Ticket">
+    </div>
+
+    <button onclick="addExpense()">Save Expense & Convert to TWD</button>
+  </div>
+
+  <!-- 4. Expense History -->
+  <div class="card">
+    <h2>📝 Expense History</h2>
+    <div id="expenseList"></div>
+  </div>
+
+  <!-- 5. Trip & Budget Settings -->
+  <div class="card">
+    <h2>⚙️ Trip Settings & Budget (TWD)</h2>
+    
+    <div class="form-group">
+      <label>Trip Title</label>
+      <input type="text" id="tripName" onchange="saveTripData()">
+    </div>
+
+    <div class="grid-2 form-group">
+      <div>
+        <label>Foreign Currency</label>
+        <select id="currency" onchange="onCurrencyChange()">
+          <option value="KRW">🇰🇷 South Korea (KRW)</option>
+          <option value="JPY">🇯🇵 Japan (JPY)</option>
+          <option value="THB">🇹🇭 Thailand (THB)</option>
+          <option value="IDR">🇮🇩 Indonesia (IDR)</option>
+          <option value="HKD">🇭🇰 Hong Kong (HKD)</option>
+          <option value="EUR">🇪🇺 Eurozone (EUR)</option>
+          <option value="USD">🇺🇸 United States (USD)</option>
+          <option value="SGD">🇸🇬 Singapore (SGD)</option>
+          <option value="VND">🇻🇳 Vietnam (VND)</option>
+        </select>
+      </div>
+      <div>
+        <label>Default Rate (1 TWD = )</label>
+        <input type="number" id="defaultRate" step="0.0001" onchange="saveTripData()">
+      </div>
+    </div>
+
+    <div class="grid-2 form-group">
+      <div>
+        <label>Cash Budget (TWD)</label>
+        <input type="number" id="budgetCashTWD" placeholder="Amount in TWD" onchange="saveTripData()">
+      </div>
+      <div>
+        <label>Credit Card Budget (TWD)</label>
+        <input type="number" id="budgetCardTWD" placeholder="Amount in TWD" onchange="saveTripData()">
+      </div>
+    </div>
+
+    <div class="grid-2 form-group">
+      <div>
+        <label>Foreign Transaction Fee (%)</label>
+        <input type="number" id="cardFee" value="1.5" step="0.1" onchange="saveTripData()">
+      </div>
+      <div>
+        <label>Card Rewards / Cashback (%)</label>
+        <input type="number" id="cardReward" value="3.0" step="0.1" onchange="saveTripData()">
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. Quick Currency Converter -->
+  <div class="card" style="background: #111d33; border-color: #1e3a8a;">
+    <h2>🧮 Quick Currency Converter</h2>
+    <div class="form-group">
+      <label>Price Tag (<span class="curr-label">KRW</span>)</label>
+      <input type="number" id="calcInput" placeholder="Enter price tag" oninput="runQuickCalc()">
+    </div>
+    <div class="grid-2">
+      <div class="stat-box">
+        <div class="stat-title">Cash Approx. (TWD)</div>
+        <div class="stat-val" id="calcCashResult" style="color: var(--cash);">NT$ 0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-title">Card Approx. (with rewards)</div>
+        <div class="stat-val" id="calcCardResult" style="color: var(--card-pay);">NT$ 0</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const defaultRatesMap = {
+    KRW: 42.5, JPY: 4.65, THB: 1.10, IDR: 490.0,
+    HKD: 0.24, EUR: 0.028, USD: 0.031, SGD: 0.042, VND: 780.0
+  };
+
+  let allTrips = JSON.parse(localStorage.getItem('multi_travel_trips')) || {};
+  let currentTripId = localStorage.getItem('current_trip_id');
+
+  if (Object.keys(allTrips).length === 0) {
+    const defaultId = 'trip_' + Date.now();
+    allTrips[defaultId] = {
+      id: defaultId,
+      name: '2026 Seoul Trip',
+      currency: 'KRW',
+      defaultRate: 42.5,
+      budgetCashTWD: 10000,
+      budgetCardTWD: 20000,
+      cardFee: 1.5,
+      cardReward: 3.0,
+      expenses: []
+    };
+    currentTripId = defaultId;
+    saveAllToStorage();
+  } else if (!currentTripId || !allTrips[currentTripId]) {
+    currentTripId = Object.keys(allTrips)[0];
+  }
+
+  window.onload = function() {
+    updateTripSelectDropdown();
+    loadCurrentTripUI();
+    document.getElementById('expDate').value = new Date().toISOString().split('T')[0];
+  };
+
+  function saveAllToStorage() {
+    localStorage.setItem('multi_travel_trips', JSON.stringify(allTrips));
+    localStorage.setItem('current_trip_id', currentTripId);
+  }
+
+  function updateTripSelectDropdown() {
+    const selectEl = document.getElementById('tripSelect');
+    selectEl.innerHTML = '';
+    for (let id in allTrips) {
+      const option = document.createElement('option');
+      option.value = id;
+      option.innerText = allTrips[id].name;
+      if (id === currentTripId) option.selected = true;
+      selectEl.appendChild(option);
+    }
+  }
+
+  function createNewTrip() {
+    const name = prompt("Enter new trip name (e.g. 2026 Tokyo Trip):", "New Travel Trip");
+    if (!name) return;
+
+    const newId = 'trip_' + Date.now();
+    allTrips[newId] = {
+      id: newId,
+      name: name,
+      currency: 'JPY',
+      defaultRate: 4.65,
+      budgetCashTWD: 10000,
+      budgetCardTWD: 20000,
+      cardFee: 1.5,
+      cardReward: 3.0,
+      expenses: []
+    };
+
+    currentTripId = newId;
+    saveAllToStorage();
+    updateTripSelectDropdown();
+    loadCurrentTripUI();
+  }
+
+  function switchTrip() {
+    currentTripId = document.getElementById('tripSelect').value;
+    saveAllToStorage();
+    loadCurrentTripUI();
+  }
+
+  function loadCurrentTripUI() {
+    const trip = allTrips[currentTripId];
+    document.getElementById('tripName').value = trip.name;
+    document.getElementById('currency').value = trip.currency;
+    document.getElementById('defaultRate').value = trip.defaultRate;
+    document.getElementById('budgetCashTWD').value = trip.budgetCashTWD;
+    document.getElementById('budgetCardTWD').value = trip.budgetCardTWD;
+    document.getElementById('cardFee').value = trip.cardFee;
+    document.getElementById('cardReward').value = trip.cardReward;
+
+    render();
+    runQuickCalc();
+  }
+
+  function saveTripData() {
+    const trip = allTrips[currentTripId];
+    trip.name = document.getElementById('tripName').value;
+    trip.currency = document.getElementById('currency').value;
+    trip.defaultRate = parseFloat(document.getElementById('defaultRate').value) || 1;
+    trip.budgetCashTWD = parseFloat(document.getElementById('budgetCashTWD').value) || 0;
+    trip.budgetCardTWD = parseFloat(document.getElementById('budgetCardTWD').value) || 0;
+    trip.cardFee = parseFloat(document.getElementById('cardFee').value) || 0;
+    trip.cardReward = parseFloat(document.getElementById('cardReward').value) || 0;
+
+    saveAllToStorage();
+    updateTripSelectDropdown();
+    render();
+    runQuickCalc();
+  }
+
+  function onCurrencyChange() {
+    const selectedCurr = document.getElementById('currency').value;
+    if (defaultRatesMap[selectedCurr]) {
+      document.getElementById('defaultRate').value = defaultRatesMap[selectedCurr];
+    }
+    saveTripData();
+  }
+
+  async function fetchLiveRate(currency) {
+    try {
+      const res = await fetch(`https://open.er-api.com/v6/latest/TWD`);
+      const data = await res.json();
+      if (data && data.rates && data.rates[currency]) {
+        return data.rates[currency];
+      }
+    } catch (e) {
+      console.warn("Live rate fetch failed. Using fallback rate.", e);
+    }
+    return allTrips[currentTripId].defaultRate;
+  }
+
+  async function addExpense() {
+    const trip = allTrips[currentTripId];
+    const date = document.getElementById('expDate').value;
+    const type = document.getElementById('expType').value;
+    const category = document.getElementById('expCategory').value;
+    const amount = parseFloat(document.getElementById('expAmount').value);
+    const note = document.getElementById('expNote').value;
+    const autoRate = document.getElementById('autoFetchRate').checked;
+    const statusEl = document.getElementById('statusMsg');
+
+    if (!amount || amount <= 0) {
+      alert("Please enter a valid amount!");
+      return;
+    }
+
+    let rateUsed = trip.defaultRate;
+    statusEl.innerText = "⏳ Fetching live exchange rate...";
+
+    if (autoRate) {
+      rateUsed = await fetchLiveRate(trip.currency);
+      statusEl.innerText = `✅ Applied live rate: 1 TWD ≈ ${rateUsed.toFixed(2)} ${trip.currency}`;
+    } else {
+      statusEl.innerText = "";
+    }
+
+    let twdCost = amount / rateUsed;
+    if (type === 'card') {
+      const netMultiplier = 1 + ((trip.cardFee - trip.cardReward) / 100);
+      twdCost = twdCost * netMultiplier;
+    }
+
+    const item = {
+      id: Date.now(),
+      date,
+      type,
+      category,
+      amount,
+      rateUsed,
+      twdCost: Math.round(twdCost),
+      note
+    };
+
+    trip.expenses.unshift(item);
+    saveAllToStorage();
+    
+    document.getElementById('expAmount').value = '';
+    document.getElementById('expNote').value = '';
+    
+    setTimeout(() => { statusEl.innerText = ""; }, 3000);
+    render();
+  }
+
+  function deleteExpense(id) {
+    if(confirm("Are you sure you want to delete this record?")) {
+      const trip = allTrips[currentTripId];
+      trip.expenses = trip.expenses.filter(item => item.id !== id);
+      saveAllToStorage();
+      render();
+    }
+  }
+
+  // Quick Currency Converter Function
+  function runQuickCalc() {
+    const trip = allTrips[currentTripId];
+    const val = parseFloat(document.getElementById('calcInput').value) || 0;
+    const rate = trip.defaultRate || 1;
+
+    const cashTwd = Math.round(val / rate);
+    const netMultiplier = 1 + ((trip.cardFee - trip.cardReward) / 100);
+    const cardTwd = Math.round((val / rate) * netMultiplier);
+
+    document.getElementById('calcCashResult').innerText = `NT$ ${cashTwd.toLocaleString()}`;
+    document.getElementById('calcCardResult').innerText = `NT$ ${cardTwd.toLocaleString()}`;
+  }
+
+  function render() {
+    const trip = allTrips[currentTripId];
+    
+    document.querySelectorAll('.curr-label').forEach(el => el.innerText = trip.currency);
+
+    let cashSpentTWD = 0;
+    let cardSpentTWD = 0;
+
+    trip.expenses.forEach(item => {
+      if (item.type === 'cash') cashSpentTWD += item.twdCost;
+      if (item.type === 'card') cardSpentTWD += item.twdCost;
+    });
+
+    const cashRemainTWD = trip.budgetCashTWD - cashSpentTWD;
+    const cardRemainTWD = trip.budgetCardTWD - cardSpentTWD;
+    const totalRemainTWD = cashRemainTWD + cardRemainTWD;
+
+    // Total Remaining Display
+    const totalRemainEl = document.getElementById('dispTotalRemainTWD');
+    totalRemainEl.innerText = `NT$ ${totalRemainTWD.toLocaleString()}`;
+    totalRemainEl.className = totalRemainTWD < 0 ? 'stat-val-main danger-text' : 'stat-val-main';
+
+    // Cash Display
+    const cashRemainEl = document.getElementById('dispCashRemainTWD');
+    cashRemainEl.innerText = `NT$ ${cashRemainTWD.toLocaleString()}`;
+    cashRemainEl.className = cashRemainTWD < 0 ? 'stat-val danger-text' : 'stat-val cash-text';
+    document.getElementById('dispCashBudgetTWD').innerText = `NT$ ${trip.budgetCashTWD.toLocaleString()}`;
+
+    // Card Display
+    const cardRemainEl = document.getElementById('dispCardRemainTWD');
+    cardRemainEl.innerText = `NT$ ${cardRemainTWD.toLocaleString()}`;
+    cardRemainEl.className = cardRemainTWD < 0 ? 'stat-val danger-text' : 'stat-val card-text';
+    document.getElementById('dispCardBudgetTWD').innerText = `NT$ ${trip.budgetCardTWD.toLocaleString()}`;
+
+    // Progress Bar Calculations
+    const cashPct = trip.budgetCashTWD > 0 ? Math.min(Math.round((cashSpentTWD / trip.budgetCashTWD) * 100), 100) : 0;
+    const cardPct = trip.budgetCardTWD > 0 ? Math.min(Math.round((cardSpentTWD / trip.budgetCardTWD) * 100), 100) : 0;
+
+    document.getElementById('cashProgressText').innerText = `${cashPct}% (${cashSpentTWD.toLocaleString()} / ${trip.budgetCashTWD.toLocaleString()})`;
+    document.getElementById('cashProgressBar').style.width = `${cashPct}%`;
+
+    document.getElementById('cardProgressText').innerText = `${cardPct}% (${cardSpentTWD.toLocaleString()} / ${trip.budgetCardTWD.toLocaleString()})`;
+    document.getElementById('cardProgressBar').style.width = `${cardPct}%`;
+
+    // Render Expense History
+    const listEl = document.getElementById('expenseList');
+    if (trip.expenses.length === 0) {
+      listEl.innerHTML = '<p style="text-align:center; color:var(--text-sub); font-size:0.85rem;">No expense records yet.</p>';
+      return;
+    }
+
+    let html = '';
+    trip.expenses.forEach(item => {
+      const typeText = item.type === 'cash' ? '💵 Cash' : '💳 Card';
+      const typeClass = item.type === 'cash' ? 'cash-text' : 'card-text';
+
+      html += `
+        <div class="item-row">
+          <div>
+            <div>
+              <span class="item-tag">${item.category}</span>
+              <strong style="font-size:0.95rem;">${item.note || item.category}</strong>
+            </div>
+            <div style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
+              ${item.date} | <span class="${typeClass}">${typeText}</span> | Rate: ${item.rateUsed.toFixed(2)}
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-weight:bold; font-size:1rem;">${item.amount.toLocaleString()} ${trip.currency}</div>
+            <div style="font-size:0.75rem; color:#f59e0b; font-weight:600;">Approx. NT$ ${item.twdCost.toLocaleString()}</div>
+          </div>
+          <button class="btn-del" onclick="deleteExpense(${item.id})" style="margin-left:8px;">Delete</button>
+        </div>
+      `;
+    });
+    listEl.innerHTML = html;
+  }
+</script>
+
+</body>
+</html>

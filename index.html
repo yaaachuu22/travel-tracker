@@ -84,7 +84,6 @@
     button:active { opacity: 0.8; }
     .btn-secondary { background: #475569; }
 
-    /* Dashboard & Prominent Metrics */
     .stat-box {
       text-align: center;
       padding: 10px 6px;
@@ -100,7 +99,6 @@
     .card-text { color: var(--card-pay); }
     .danger-text { color: var(--danger) !important; }
 
-    /* Progress Bar Styles */
     .progress-container {
       margin-top: 10px;
       background: #0f172a;
@@ -128,11 +126,10 @@
       border-radius: 4px;
     }
 
-    /* List Items */
     .item-row {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       padding: 10px 0;
       border-bottom: 1px solid var(--card-border);
     }
@@ -143,7 +140,7 @@
       border-radius: 6px;
       background: #334155;
       color: #e2e8f0;
-      margin-right: 6px;
+      display: inline-block;
     }
     .btn-del {
       background: #ef4444;
@@ -165,27 +162,24 @@
   <div class="card" style="border-color: #3b82f6;">
     <h2>📊 Remaining Budget Overview (TWD)</h2>
     
-    <!-- Main Indicator: Total Remaining TWD -->
     <div class="stat-box" style="margin-bottom: 10px; padding: 12px; background: #182238;">
       <div class="stat-title">Total Remaining (Cash + Card)</div>
       <div class="stat-val-main" id="dispTotalRemainTWD">NT$ 0</div>
     </div>
 
-    <!-- Individual Balances -->
     <div class="grid-2" style="margin-bottom: 10px;">
       <div class="stat-box">
         <div class="stat-title cash-text">💵 Cash Remaining</div>
         <div class="stat-val cash-text" id="dispCashRemainTWD">NT$ 0</div>
-        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 2px;">Budget: <span id="dispCashBudgetTWD">0</span></div>
+        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 4px;">Budget: <span id="dispCashBudgetTWD">0</span></div>
       </div>
       <div class="stat-box">
         <div class="stat-title card-text">💳 Card Remaining</div>
         <div class="stat-val card-text" id="dispCardRemainTWD">NT$ 0</div>
-        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 2px;">Budget: <span id="dispCardBudgetTWD">0</span></div>
+        <div style="font-size: 0.7rem; color: var(--text-sub); margin-top: 4px;">Budget: <span id="dispCardBudgetTWD">0</span></div>
       </div>
     </div>
 
-    <!-- Progress Bars -->
     <div class="progress-container">
       <div class="progress-label">
         <span>💵 Cash Usage</span>
@@ -243,12 +237,12 @@
       <div>
         <label>Category</label>
         <select id="expCategory">
-          <option value="Food & Dining">🍔 Food & Dining</option>
-          <option value="Accommodation">🏨 Accommodation</option>
-          <option value="Transportation">🚌 Transportation</option>
-          <option value="Tickets & Passes">🎟️ Tickets & Passes</option>
-          <option value="Shopping">🛍️ Shopping</option>
-          <option value="Learning">📚 Learning</option>
+          <option value="🍔 Food & Drink">🍔 Food & Drink</option>
+          <option value="🏨 Accommodation">🏨 Accommodation</option>
+          <option value="🚌 Transportation">🚌 Transportation</option>
+          <option value="🎟️ Tickets & Passes">🎟️ Tickets & Passes</option>
+          <option value="🛍️ Shopping">🛍️ Shopping</option>
+          <option value="📚 Learning">📚 Learning</option>
         </select>
       </div>
       <div>
@@ -544,7 +538,6 @@
     }
   }
 
-  // Quick Currency Converter Function
   function runQuickCalc() {
     const trip = allTrips[currentTripId];
     const val = parseFloat(document.getElementById('calcInput').value) || 0;
@@ -575,24 +568,45 @@
     const cardRemainTWD = trip.budgetCardTWD - cardSpentTWD;
     const totalRemainTWD = cashRemainTWD + cardRemainTWD;
 
-    // Total Remaining Display
+    // 計算預估外幣剩餘金額
+    const rate = trip.defaultRate || 1;
+    const totalRemainForeign = Math.round(totalRemainTWD * rate);
+    const cashRemainForeign = Math.round(cashRemainTWD * rate);
+    const cardRemainForeign = Math.round(cardRemainTWD * rate);
+
+    // 1. 總剩餘金額（含外幣標註）
     const totalRemainEl = document.getElementById('dispTotalRemainTWD');
-    totalRemainEl.innerText = `NT$ ${totalRemainTWD.toLocaleString()}`;
+    totalRemainEl.innerHTML = `
+      NT$ ${totalRemainTWD.toLocaleString()}
+      <div style="font-size:0.8rem; font-weight:normal; color:var(--text-sub); margin-top:2px;">
+        ≈ ${totalRemainForeign.toLocaleString()} ${trip.currency}
+      </div>
+    `;
     totalRemainEl.className = totalRemainTWD < 0 ? 'stat-val-main danger-text' : 'stat-val-main';
 
-    // Cash Display
+    // 2. 現金剩餘金額（含外幣標註）
     const cashRemainEl = document.getElementById('dispCashRemainTWD');
-    cashRemainEl.innerText = `NT$ ${cashRemainTWD.toLocaleString()}`;
+    cashRemainEl.innerHTML = `
+      NT$ ${cashRemainTWD.toLocaleString()}
+      <div style="font-size:0.75rem; font-weight:normal; opacity:0.85; margin-top:2px;">
+        ≈ ${cashRemainForeign.toLocaleString()} ${trip.currency}
+      </div>
+    `;
     cashRemainEl.className = cashRemainTWD < 0 ? 'stat-val danger-text' : 'stat-val cash-text';
     document.getElementById('dispCashBudgetTWD').innerText = `NT$ ${trip.budgetCashTWD.toLocaleString()}`;
 
-    // Card Display
+    // 3. 刷卡剩餘金額（含外幣標註）
     const cardRemainEl = document.getElementById('dispCardRemainTWD');
-    cardRemainEl.innerText = `NT$ ${cardRemainTWD.toLocaleString()}`;
+    cardRemainEl.innerHTML = `
+      NT$ ${cardRemainTWD.toLocaleString()}
+      <div style="font-size:0.75rem; font-weight:normal; opacity:0.85; margin-top:2px;">
+        ≈ ${cardRemainForeign.toLocaleString()} ${trip.currency}
+      </div>
+    `;
     cardRemainEl.className = cardRemainTWD < 0 ? 'stat-val danger-text' : 'stat-val card-text';
     document.getElementById('dispCardBudgetTWD').innerText = `NT$ ${trip.budgetCardTWD.toLocaleString()}`;
 
-    // Progress Bar Calculations
+    // 進度條計算
     const cashPct = trip.budgetCashTWD > 0 ? Math.min(Math.round((cashSpentTWD / trip.budgetCashTWD) * 100), 100) : 0;
     const cardPct = trip.budgetCardTWD > 0 ? Math.min(Math.round((cardSpentTWD / trip.budgetCardTWD) * 100), 100) : 0;
 
@@ -602,7 +616,7 @@
     document.getElementById('cardProgressText').innerText = `${cardPct}% (${cardSpentTWD.toLocaleString()} / ${trip.budgetCardTWD.toLocaleString()})`;
     document.getElementById('cardProgressBar').style.width = `${cardPct}%`;
 
-    // Render Expense History
+    // 4. 歷史紀錄列表渲染（針對手機版視覺精簡優化）
     const listEl = document.getElementById('expenseList');
     if (trip.expenses.length === 0) {
       listEl.innerHTML = '<p style="text-align:center; color:var(--text-sub); font-size:0.85rem;">No expense records yet.</p>';
@@ -616,20 +630,20 @@
 
       html += `
         <div class="item-row">
-          <div>
+          <div style="flex: 1; min-width: 0; padding-right: 8px;">
             <div>
               <span class="item-tag">${item.category}</span>
-              <strong style="font-size:0.95rem;">${item.note || item.category}</strong>
             </div>
-            <div style="font-size:0.75rem; color:var(--text-sub); margin-top:2px;">
-              ${item.date} | <span class="${typeClass}">${typeText}</span> | Rate: ${item.rateUsed.toFixed(2)}
+            ${item.note ? `<div style="font-size:0.85rem; font-weight:500; margin-top:4px; word-break:break-word;">${item.note}</div>` : ''}
+            <div style="font-size:0.75rem; color:var(--text-sub); margin-top:4px;">
+              ${item.date} | <span class="${typeClass}">${typeText}</span>
             </div>
           </div>
-          <div style="text-align:right;">
-            <div style="font-weight:bold; font-size:1rem;">${item.amount.toLocaleString()} ${trip.currency}</div>
-            <div style="font-size:0.75rem; color:#f59e0b; font-weight:600;">Approx. NT$ ${item.twdCost.toLocaleString()}</div>
+          <div style="text-align:right; flex-shrink: 0;">
+            <div style="font-weight:bold; font-size:0.95rem;">${item.amount.toLocaleString()} ${trip.currency}</div>
+            <div style="font-size:0.8rem; color:#f59e0b; font-weight:600; margin-top:2px;">NT$ ${item.twdCost.toLocaleString()}</div>
           </div>
-          <button class="btn-del" onclick="deleteExpense(${item.id})" style="margin-left:8px;">Delete</button>
+          <button class="btn-del" onclick="deleteExpense(${item.id})" style="margin-left:8px; margin-top:2px; flex-shrink: 0;">Delete</button>
         </div>
       `;
     });
